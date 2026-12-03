@@ -291,6 +291,41 @@ defmodule Netim.DomainTest do
     assert %Netim.Operation{id: 6666} = Netim.Domain.unlock("lock.com")
   end
 
+  test "auth_id asks Netim to generate the code and send it", %{bypass: bypass} do
+    test_pid = self()
+
+    Passby.expect(bypass, "POST", "/2.0/", fn conn ->
+      case Passby.get_req_header(conn, "soapaction") do
+        ["domainAuthID"] ->
+          send(test_pid, {:body, conn.req_body})
+
+          response(conn, "domainAuthIDResponse", [
+            {"return",
+             [
+               {"ID_OPE", 7777},
+               {"DATE", "2026-12-04 00:00:00"},
+               {"MESSAGE", "Auth code sent"},
+               {"STATUS", "Done"},
+               # The documentation names the call domainAuthID; the casing of the type must not matter.
+               {"TYPE", "domainAuthID"}
+             ]}
+          ])
+
+        ["sessionOpen"] ->
+          response(conn, "sessionOpenResponse", [{"IDSession", @session_id}])
+
+        ["sessionClose"] ->
+          response(conn, "sessionCloseResponse")
+      end
+    end)
+
+    assert %Netim.Operation{id: 7777, type: :domain_authid} =
+             Netim.Domain.auth_id("authcode.es", :registrant)
+
+    assert_received {:body, body}
+    assert body =~ ~r{authcode\.es</[^>]+>\s*<[^>]+>1<}
+  end
+
   test "list and price", %{bypass: bypass} do
     Passby.expect(bypass, "POST", "/2.0/", fn conn ->
       case Passby.get_req_header(conn, "soapaction") do

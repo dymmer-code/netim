@@ -430,6 +430,36 @@ defmodule Netim.Domain do
     |> return_or_fault()
   end
 
+  @authid_recipients %{reseller: 0, registrant: 1, none: 2}
+
+  @doc """
+  Asks for a new auth code (EPP) to transfer `domain` away, choosing who gets it by email: `:reseller`, `:registrant`
+  or `:none`. Every request generates a new code, and some registries send it to the registrant themselves.
+
+  ### See also
+  * [Netim SOAP `domainAuthID`](https://support.netim.com/en/docs/api-soap-3-0/domain-names/send-authid)
+  """
+  @spec auth_id(String.t(), :reseller | :registrant | :none) :: Operation.t() | Fault.t()
+  def auth_id(domain, send_to), do: Session.transaction(&auth_id(&1, domain, send_to))
+
+  @doc """
+  Same as `auth_id/2` but adding the session ID. Check `Netim.Session`
+  for further information.
+  """
+  def auth_id(id_session, domain, send_to) when is_map_key(@authid_recipients, send_to) do
+    "domainAuthID"
+    |> NetimSoap.base([id_session, domain, Map.fetch!(@authid_recipients, send_to)])
+    |> NetimSoap.request()
+    |> case do
+      # The operation type is listed as `domainAuthid`, whatever casing the answer uses.
+      {:ok, %{"return" => operation}} ->
+        return_or_fault({:ok, %{"return" => %{operation | "TYPE" => "domainAuthid"}}})
+
+      error ->
+        return_or_fault(error)
+    end
+  end
+
   @doc """
   List all of the domains.
 
