@@ -59,7 +59,7 @@ defmodule Netim.MixProject do
 
   defp deps do
     [
-      {:soap, github: "altenwald/soap-elixir"},
+      {:pompa, "~> 0.1.2"},
       {:countries, "~> 1.6"},
       {:money, "~> 1.12"},
       {:typed_ecto_schema, "~> 0.4"},

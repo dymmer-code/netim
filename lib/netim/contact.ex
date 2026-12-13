@@ -113,7 +113,7 @@ defmodule Netim.Contact do
     |> case do
       changeset when changeset.valid? ->
         contact = apply_changes(changeset)
-        additional = %Soap.ApacheMap{value: Map.new(contact.additional || %{})}
+        additional = %Pompa.ApacheMap{value: Map.new(contact.additional || %{})}
 
         # `Ecto.embedded_dump/2`'s shape for an untouched field is inconsistent, so normalize to a map first.
         contact
@@ -184,8 +184,8 @@ defmodule Netim.Contact do
     end
   end
 
-  # A struct (e.g. Soap.ApacheMap) is passed through untouched -- it's
-  # `Soap`'s job to encode it via the Soap.Argument protocol, not ours to
+  # A struct (e.g. Pompa.ApacheMap) is passed through untouched -- it's
+  # `Pompa`'s job to encode it via the Pompa.Argument protocol, not ours to
   # flatten it like a plain nested map.
   defp to_argument_value(%_{} = struct), do: struct
   defp to_argument_value(value) when is_map(value) or is_list(value), do: to_arguments(value)
