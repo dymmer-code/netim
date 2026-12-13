@@ -30,6 +30,3 @@ netim-*.tar
 
 # ElixirLS & Dialyzer
 /.elixir_ls/
-.plts/
-*.plt
-*.plt.hash

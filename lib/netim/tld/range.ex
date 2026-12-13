@@ -11,7 +11,7 @@ defmodule Netim.Tld.Range do
   def type, do: :string
 
   @doc false
-  def cast(nil), do: nil
+  def cast(nil), do: {:ok, nil}
 
   def cast(numbers) when is_binary(numbers) do
     results =
@@ -30,7 +30,7 @@ defmodule Netim.Tld.Range do
             n2 = String.to_integer(n2)
             Enum.to_list(Range.new(n1, n2))
 
-          :else ->
+          true ->
             [:error]
         end
       end)

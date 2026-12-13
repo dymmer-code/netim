@@ -12,21 +12,11 @@ defmodule Netim.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       deps: deps(),
-      dialyzer: dialyzer(),
       package: package(),
       docs: docs(),
       preferred_cli_env: [
         check: :test
       ]
-    ]
-  end
-
-  defp dialyzer do
-    [
-      plt_local_path: ".plts",
-      plt_core_path: ".plts",
-      plt_add_apps: [:inets, :ssl, :public_key, :logger],
-      flags: [:error_handling, :unknown]
     ]
   end
 
@@ -68,7 +58,7 @@ defmodule Netim.MixProject do
       {:passby, "~> 0.1", only: :test},
 
       # only for dev
-      {:dialyxir, ">= 0.0.0", only: [:dev, :test], runtime: false},
+      {:prisma, "~> 0.2.14", only: [:dev, :test], runtime: false},
       {:credo, ">= 0.0.0", only: [:dev, :test], runtime: false},
       {:doctor, ">= 0.0.0", only: [:dev, :test], runtime: false},
       {:ex_check, "~> 0.14", only: [:dev, :test], runtime: false},

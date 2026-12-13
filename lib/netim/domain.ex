@@ -213,7 +213,7 @@ defmodule Netim.Domain do
   ### See also
   * [Netim SOAP `domainWhois`](https://support.netim.com/en/wiki/domainwhois/)
   """
-  @spec whois(String.t()) :: String.t() | nil
+  @spec whois(String.t()) :: Whois.Record.t() | nil
   def whois(domain), do: Session.transaction(&whois(&1, domain))
 
   @doc """
@@ -223,7 +223,7 @@ defmodule Netim.Domain do
   ### See also
   * [Netim SOAP `domainWhois`](https://support.netim.com/en/wiki/domainwhois/)
   """
-  @spec whois(String.t(), String.t()) :: String.t() | nil
+  @spec whois(String.t(), String.t()) :: Whois.Record.t() | nil
   def whois(id_session, domain) do
     "domainWhois"
     |> NetimSoap.base([id_session, domain])
@@ -469,8 +469,8 @@ defmodule Netim.Domain do
   ### See also
   * [Netim SOAP `queryDomainList`](https://support.netim.com/en/wiki/querydomainlist/)
   """
-  @spec list() :: [DomainList.t()]
-  @spec list(String.t() | nil) :: [DomainList.t()]
+  @spec list() :: [DomainList.t()] | nil
+  @spec list(String.t() | nil) :: [DomainList.t()] | nil
   def list(filter \\ nil), do: Session.transaction(&list(&1, filter))
 
   @doc """
@@ -480,7 +480,7 @@ defmodule Netim.Domain do
   ### See also
   * [Netim SOAP `queryDomainList`](https://support.netim.com/en/wiki/querydomainlist/)
   """
-  @spec list(String.t(), String.t() | nil) :: [DomainList.t()]
+  @spec list(String.t(), String.t() | nil) :: [DomainList.t()] | nil
   def list(id_session, filter) do
     "queryDomainList"
     |> NetimSoap.base([id_session, filter])
@@ -506,8 +506,8 @@ defmodule Netim.Domain do
   ### See also
   * [Netim SOAP `queryDomainPrice`](https://support.netim.com/en/wiki/querydomainprice/)
   """
-  @spec price(String.t()) :: DomainPrice.t()
-  @spec price(String.t(), String.t() | nil) :: DomainPrice.t()
+  @spec price(String.t()) :: DomainPrice.t() | nil
+  @spec price(String.t(), String.t() | nil) :: DomainPrice.t() | nil
   def price(domain, auth_id \\ nil), do: Session.transaction(&price(&1, domain, auth_id))
 
   @doc """
@@ -517,7 +517,7 @@ defmodule Netim.Domain do
   ### See also
   * [Netim SOAP `queryDomainPrice`](https://support.netim.com/en/wiki/querydomainprice/)
   """
-  @spec price(String.t(), String.t(), String.t() | nil) :: DomainPrice.t()
+  @spec price(String.t(), String.t(), String.t() | nil) :: DomainPrice.t() | nil
   def price(id_session, domain, auth_id) do
     "queryDomainPrice"
     |> NetimSoap.base([id_session, domain, auth_id])

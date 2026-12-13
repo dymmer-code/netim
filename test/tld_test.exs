@@ -149,7 +149,7 @@ defmodule Netim.TldTest do
   test "Range ecto type cast and dump" do
     alias Netim.Tld.Range, as: TldRange
     assert TldRange.type() == :string
-    assert is_nil(TldRange.cast(nil))
+    assert {:ok, nil} = TldRange.cast(nil)
     assert {:ok, [1, 2, 3]} = TldRange.cast("1-3")
     assert {:ok, [1, 5, 10]} = TldRange.cast("1;5:10")
     assert :error == TldRange.cast("invalid")
