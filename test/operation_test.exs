@@ -78,34 +78,49 @@ defmodule Netim.OperationTest do
     assert is_nil(Netim.Operation.list(@session_id, "invalid"))
   end
 
-  test "list_pending retrieves pending operations", %{bypass: bypass} do
+  # What queryOpePending answers (captured from Netim's test environment): its own field names, everything a string.
+  defp pending_item(id, type, date, data),
+    do: [{"id_ope", "#{id}"}, {"code_ope", type}, {"date_ope", date}, {"data_ope", data}]
+
+  defp pending_server(bypass, items) do
+    answer = if items == [], do: [], else: [{"return", items}]
+
     Passby.expect(bypass, "POST", "/2.0/", fn conn ->
       case Passby.get_req_header(conn, "soapaction") do
-        ["queryOpePending"] ->
-          response(conn, "queryOpePendingResponse", [
-            {"return",
-             [
-               [
-                 {"ID_OPE", 1234},
-                 {"DATE", "2026-08-24 01:00:00"},
-                 {"MESSAGE", "Pending domain create"},
-                 {"STATUS", "Pending"},
-                 {"TYPE", "domainCreate"}
-               ]
-             ]}
-          ])
-
-        ["sessionOpen"] ->
-          response(conn, "sessionOpenResponse", [{"IDSession", @session_id}])
-
-        ["sessionClose"] ->
-          response(conn, "sessionCloseResponse")
+        ["queryOpePending"] -> response(conn, "queryOpePendingResponse", answer)
+        ["sessionOpen"] -> response(conn, "sessionOpenResponse", [{"IDSession", @session_id}])
+        ["sessionClose"] -> response(conn, "sessionCloseResponse")
       end
     end)
+  end
 
-    assert {:ok, [op]} = Netim.Operation.list_pending()
-    assert op.id == 1234
-    assert op.status == :pending
+  test "list_pending reads the id, type, date and target of each pending operation", %{
+    bypass: bypass
+  } do
+    pending_server(bypass, [
+      pending_item(3_043_226, "domainChangeDNS", "2026-11-12 12:36:32", "example-a.com"),
+      pending_item(2_921_618, "domainTransferIn", "2025-01-17 07:44:29", "example-b.com")
+    ])
+
+    assert {:ok, [first, second]} = Netim.Operation.list_pending()
+
+    assert %Netim.Operation.Pending{
+             id: 3_043_226,
+             type: "domainChangeDNS",
+             created_at: ~N[2026-11-12 12:36:32],
+             data: "example-a.com"
+           } = first
+
+    assert %Netim.Operation.Pending{
+             id: 2_921_618,
+             type: "domainTransferIn",
+             data: "example-b.com"
+           } = second
+  end
+
+  test "list_pending is an empty list when nothing is pending", %{bypass: bypass} do
+    pending_server(bypass, [])
+    assert {:ok, []} = Netim.Operation.list_pending()
   end
 
   test "list_pending handles error", %{bypass: bypass} do

@@ -8,6 +8,7 @@ defmodule Netim.Operation do
   require Logger
 
   alias Netim.Operation.List
+  alias Netim.Operation.Pending
   alias Netim.Session
   alias Netim.Soap, as: NetimSoap
 
@@ -152,6 +153,7 @@ defmodule Netim.Operation do
   ### See also
   * [Netim SOAP `queryOpePending`](https://support.netim.com/en/wiki/queryopepending/)
   """
+  @spec list_pending() :: {:ok, [Pending.t()]} | {:error, term()}
   def list_pending, do: Session.transaction(&list_pending/1)
 
   @doc """
@@ -161,16 +163,25 @@ defmodule Netim.Operation do
   ### See also
   * [Netim SOAP `queryOpePending`](https://support.netim.com/en/wiki/queryopepending/)
   """
+  @spec list_pending(String.t()) :: {:ok, [Pending.t()]} | {:error, term()}
   def list_pending(id_session) do
     "queryOpePending"
     |> NetimSoap.base([id_session])
     |> NetimSoap.request()
     |> case do
       {:ok, %{"return" => operations}} ->
-        {:ok, Enum.map(operations, &Ecto.embedded_load(__MODULE__, &1, :json))}
+        {:ok, operations |> as_list() |> Enum.map(&Pending.cast/1)}
+
+      {:ok, _no_operations} ->
+        {:ok, []}
 
       {:error, _reason} = error ->
         error
     end
   end
+
+  # A single pending operation may come as the item itself and none as nothing, not as lists.
+  defp as_list(operations) when is_list(operations), do: operations
+  defp as_list(nil), do: []
+  defp as_list(operation), do: [operation]
 end
