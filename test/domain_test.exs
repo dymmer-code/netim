@@ -264,6 +264,51 @@ defmodule Netim.DomainTest do
     assert %Netim.Operation{id: 5555} = Netim.Domain.restore("restore.com")
   end
 
+  # The answer of the call that changes something is never lost: a fault is a `Netim.Fault` (the registrar refused),
+  # anything else is an `{:error, reason}` so the caller can tell if the request left or not.
+  defp renew_server(bypass, renew_answer) do
+    Passby.expect(bypass, "POST", "/2.0/", fn conn ->
+      case Passby.get_req_header(conn, "soapaction") do
+        ["domainRenew"] -> renew_answer.(conn)
+        ["sessionOpen"] -> response(conn, "sessionOpenResponse", [{"IDSession", @session_id}])
+        ["sessionClose"] -> response(conn, "sessionCloseResponse")
+      end
+    end)
+  end
+
+  test "renew answers {:error, reason} when the server breaks", %{bypass: bypass} do
+    renew_server(bypass, &Passby.Conn.resp(&1, 502, "<html>Bad Gateway</html>"))
+
+    assert {:error, {:http_error, 502, "<html>Bad Gateway</html>"}} =
+             Netim.Domain.renew("renew.com", 1)
+  end
+
+  test "renew answers the fault when the registrar refuses", %{bypass: bypass} do
+    renew_server(bypass, &response(&1, :error, "E12-M1211", "Domain already registered"))
+    assert %Netim.Fault{code: "E12-M1211"} = Netim.Domain.renew("renew.com", 1)
+  end
+
+  test "a call that does not answer within the time limit is {:error, :timeout}", %{
+    bypass: bypass
+  } do
+    previous = Application.get_env(:netim, :http_opts)
+    Application.put_env(:netim, :http_opts, timeout: 150, connect_timeout: 1_000)
+    on_exit(fn -> Application.put_env(:netim, :http_opts, previous) end)
+
+    renew_server(bypass, fn conn ->
+      Process.sleep(600)
+      response(conn, "domainRenewResponse", [])
+    end)
+
+    assert {:error, :timeout} = Netim.Domain.renew("renew.com", 1)
+  end
+
+  test "the time limit is long by default, a registrar operation may take a while" do
+    opts = Application.get_env(:netim, :http_opts)
+    assert Keyword.fetch!(opts, :timeout) >= 60_000
+    assert Keyword.fetch!(opts, :connect_timeout) <= 30_000
+  end
+
   test "lock and unlock preferences", %{bypass: bypass} do
     Passby.expect(bypass, "POST", "/2.0/", fn conn ->
       case Passby.get_req_header(conn, "soapaction") do

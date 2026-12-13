@@ -43,7 +43,10 @@ defmodule Netim.MixProject do
   def application do
     [
       extra_applications: [:logger, :inets, :ssl, :public_key],
-      mod: {Netim.Application, []}
+      mod: {Netim.Application, []},
+      # Limits of each SOAP call (`:httpc` options, in milliseconds). An operation of the registrar may take a while, and
+      # the default of `:httpc` is no limit at all: a call that never answers would hold its caller forever.
+      env: [http_opts: [timeout: 120_000, connect_timeout: 15_000]]
     ]
   end
 

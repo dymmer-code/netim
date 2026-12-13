@@ -596,7 +596,11 @@ defmodule Netim.Domain do
     Ecto.embedded_load(Operation, operation, :json)
   end
 
-  defp return_or_fault({:error, reason}) do
-    Ecto.embedded_load(Fault, reason, :json)
+  # A fault is the registrar refusing: it is a `Netim.Fault`. Anything else (the connection, the time limit, an HTTP
+  # error) is returned as `{:error, reason}`, because it does not say whether the request was carried out.
+  defp return_or_fault({:error, %{"faultcode" => _} = fault}) do
+    Ecto.embedded_load(Fault, fault, :json)
   end
+
+  defp return_or_fault({:error, _reason} = error), do: error
 end

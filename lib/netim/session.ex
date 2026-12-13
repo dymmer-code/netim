@@ -57,6 +57,10 @@ defmodule Netim.Session do
       {:ok, %{}} ->
         :ok
 
+      {:ok, unexpected} ->
+        Logger.error("cannot close session, unexpected answer: #{inspect(unexpected)}")
+        {:error, {:unexpected_answer, unexpected}}
+
       error ->
         Logger.error("cannot close session: #{inspect(error)}")
         error
@@ -115,6 +119,10 @@ defmodule Netim.Session do
     |> case do
       {:ok, %{}} ->
         :ok
+
+      {:ok, unexpected} ->
+        Logger.error("cannot set #{type} preference, unexpected answer: #{inspect(unexpected)}")
+        {:error, {:unexpected_answer, unexpected}}
 
       error ->
         Logger.error("cannot set #{type} preference: #{inspect(error)}")

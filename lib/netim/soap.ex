@@ -19,9 +19,9 @@ defmodule Netim.Soap do
   @doc """
   Perform the SOAP call. It requires a populated SOAP struct.
   """
-  @spec request(Pompa.t()) :: {:ok, map()} | {:error, any()}
+  @spec request(Pompa.t()) :: {:ok, map() | [term()]} | {:error, any()}
   def request(soap) do
     url = Application.get_env(:netim, :url)
-    Pompa.Client.request(url, soap)
+    Pompa.Client.request(url, soap, http_opts: Application.get_env(:netim, :http_opts, []))
   end
 end
